@@ -88,7 +88,7 @@ export default function Layout({ children }) {
             ) : (
               <>
                 <NavLink to="/login" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100">Login</NavLink>
-                <Link to="/register" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm font-medium text-white bg-brand-700 text-center">Register</NavLink>
+                <Link to="/register" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm font-medium text-white bg-brand-700 text-center">Register</Link>
               </>
             )}
           </div>
