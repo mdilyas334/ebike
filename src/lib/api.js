@@ -1,5 +1,5 @@
 export async function apiCall(action, data = {}, idToken = null) {
-  const res = await fetch('/.netlify/functions/api', {
+  const res = await fetch('/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, idToken, data })
