@@ -5,6 +5,9 @@
   "build": {
     "command": "npm run build"
   },
+  "vars": {
+    "APPS_SCRIPT_URL": "https://script.google.com/macros/s/AKfycbz8UvjW5Bwncta8qE6Ej9mtd6zOMaINGrbZU-ZUf1BVmdpV8N62Ppt4Z4h2dizSJz5Auw/exec"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
