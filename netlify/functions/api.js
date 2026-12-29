@@ -1,19 +1,18 @@
 const APPS_SCRIPT_URL = process.env.APPS_SCRIPT_URL;
 
 export const handler = async (event) => {
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Content-Type': 'application/json'
-  };
-  if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers, body: '' };
+  const headers = { 'Content-Type': 'application/json' };
+
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers, body: '' };
+  }
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers, body: JSON.stringify({ ok: false, error: 'POST only' }) };
   }
   if (!APPS_SCRIPT_URL) {
     return { statusCode: 500, headers, body: JSON.stringify({ ok: false, error: 'APPS_SCRIPT_URL not set' }) };
   }
+
   try {
     const res = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
