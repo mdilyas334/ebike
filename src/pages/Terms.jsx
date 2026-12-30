@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FileText, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { PRIVACY_VERSION, WHATSAPP_LINK } from '../lib/constants';
-
+import { useSettings } from '../context/SettingsContext';
 export default function Terms() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
