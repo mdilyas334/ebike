@@ -5,6 +5,7 @@ import {
   Megaphone, AlertTriangle, RefreshCw, Users
 } from 'lucide-react';
 import { WHATSAPP_LINK } from '../lib/constants';
+import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 import { apiCall } from '../lib/api';
 import StatCard from '../components/StatCard';
