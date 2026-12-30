@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiCall } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { STAGES, DISTRICTS, SHEET_ID } from '../lib/constants';
+import EvidencePreviewModal from '../components/EvidencePreviewModal';
 import StatCard from '../components/StatCard';
 import EvidenceBadge from '../components/EvidenceBadge';
 import { downloadReportPdf, downloadReportCsv } from '../lib/reportPdf';
@@ -9,7 +10,7 @@ import { BallotingPie, SmsBar, StageBar, DistrictBar } from '../components/Chart
 import Loading from '../components/Loading';
 import {
   Users, FileCheck2, BarChart3, Megaphone, Table2, ClipboardList, LayoutDashboard,
-  ExternalLink, X, Download, Edit3, Trash2, Search, Settings, Save, AlertTriangle
+  ExternalLink, X, Download, Edit3, Trash2, Search, Settings, Save, AlertTriangle, Database
 } from 'lucide-react';
 
 export default function Admin() {
@@ -137,6 +138,7 @@ function OverviewTab({ data, onRefresh }) {
 }
 
 function ApplicantsTab({ data, onRefresh, getToken }) {
+    const [previewEv, setPreviewEv] = useState(null);
   const [q, setQ] = useState('');
   const [districtFilter, setDistrictFilter] = useState('');
   const [ballotingFilter, setBallotingFilter] = useState('');
@@ -327,6 +329,7 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
           </div>
         </div>
       )}
+            <EvidencePreviewModal evidence={previewEv} onClose={() => setPreviewEv(null)} />
     </div>
   );
 }
@@ -341,6 +344,8 @@ function Info({ label, value }) {
 }
 
 function EvidenceTabAdmin({ data, onRefresh, getToken }) {
+  const [previewEv, setPreviewEv] = useState(null);
+
   async function classify(evId, classification, reviewNotes) {
     try {
       const token = await getToken();
@@ -373,13 +378,20 @@ function EvidenceTabAdmin({ data, onRefresh, getToken }) {
       {data.evidence.length === 0 ? (
         <div className="card text-center py-8 text-slate-500">No evidence uploaded yet.</div>
       ) : data.evidence.map((ev) => (
-        <EvidenceCardAdmin key={ev.evidence_id} ev={ev} onClassify={classify} onSaveNote={saveNote} />
+        <EvidenceCardAdmin
+          key={ev.evidence_id}
+          ev={ev}
+          onClassify={classify}
+          onSaveNote={saveNote}
+          onPreview={() => setPreviewEv(ev)}
+        />
       ))}
+      <EvidencePreviewModal evidence={previewEv} onClose={() => setPreviewEv(null)} />
     </div>
   );
 }
 
-function EvidenceCardAdmin({ ev, onClassify, onSaveNote }) {
+function EvidenceCardAdmin({ ev, onClassify, onSaveNote, onPreview }) {
   const [note, setNote] = useState(ev.review_notes || '');
   useEffect(() => { setNote(ev.review_notes || ''); }, [ev.review_notes]);
 
@@ -393,18 +405,33 @@ function EvidenceCardAdmin({ ev, onClassify, onSaveNote }) {
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <EvidenceBadge classification={ev.classification} />
-            {ev.reviewed_at && <span className="text-xs text-slate-500">Reviewed {new Date(ev.reviewed_at).toLocaleString()}</span>}
-            {ev.reviewed_by && <span className="text-xs text-slate-500">by {ev.reviewed_by}</span>}
+            {ev.reviewed_at && (
+              <span className="text-xs text-slate-500">
+                Reviewed {new Date(ev.reviewed_at).toLocaleString()}
+              </span>
+            )}
+            {ev.reviewed_by && (
+              <span className="text-xs text-slate-500">by {ev.reviewed_by}</span>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {ev.drive_file_id && (
+            <button onClick={onPreview} className="btn-primary text-xs">
+              Preview
+            </button>
+          )}
           {ev.url && (
             <a href={ev.url} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
-              <ExternalLink size={14} /> View
+              <ExternalLink size={14} /> Open in Drive
             </a>
           )}
-          <button onClick={() => onClassify(ev.evidence_id, 'screenshot_supported', note)} className="btn-secondary text-xs">Screenshot-supported</button>
-          <button onClick={() => onClassify(ev.evidence_id, 'admin_verified', note)} className="btn-primary text-xs">Admin-verified</button>
+          <button onClick={() => onClassify(ev.evidence_id, 'screenshot_supported', note)} className="btn-secondary text-xs">
+            Screenshot-supported
+          </button>
+          <button onClick={() => onClassify(ev.evidence_id, 'admin_verified', note)} className="btn-primary text-xs">
+            Admin-verified
+          </button>
         </div>
       </div>
       <div className="flex flex-col sm:flex-row gap-2">
@@ -415,14 +442,16 @@ function EvidenceCardAdmin({ ev, onClassify, onSaveNote }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
-        <button onClick={() => onSaveNote(ev.evidence_id, note)} className="btn-secondary text-xs shrink-0 self-start sm:self-stretch">
+        <button
+          onClick={() => onSaveNote(ev.evidence_id, note)}
+          className="btn-secondary text-xs shrink-0 self-start sm:self-stretch"
+        >
           <Save size={14} /> Save note
         </button>
       </div>
     </div>
   );
 }
-
 function StatsReportsTab({ data, onRefresh, getToken }) {
   const stats = data.stats;
   const [type, setType] = useState('district');
@@ -955,6 +984,41 @@ function CorrectionsTab({ data, onRefresh, getToken }) {
                   <div className="text-xs text-slate-500">
                     Reviewed by {c.reviewed_by}
                     {c.reviewed_at ? ` · ${new Date(c.reviewed_at).toLocaleString()}` : ''}
+                  </div>
+                )}
+                                {detail.evidence?.length > 0 && (
+                  <div className="mt-5">
+                    <h3 className="font-semibold text-sm text-slate-800 mb-2">
+                      Uploaded evidence ({detail.evidence.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {detail.evidence.map((ev) => (
+                        <div key={ev.evidence_id} className="border rounded p-2 text-xs flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="font-medium break-all">{ev.file_name}</div>
+                            <div className="text-slate-500">
+                              {ev.uploaded_at ? new Date(ev.uploaded_at).toLocaleString() : ''}
+                            </div>
+                            <div className="mt-1"><EvidenceBadge classification={ev.classification} /></div>
+                          </div>
+                          <div className="flex gap-1.5">
+                            {ev.drive_file_id && (
+                              <button
+                                onClick={() => setPreviewEv(ev)}
+                                className="btn-primary text-xs"
+                              >
+                                Preview
+                              </button>
+                            )}
+                            {ev.url && (
+                              <a href={ev.url} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
+                                <ExternalLink size={12} /> Drive
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
