@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { AlertTriangle, Clock } from 'lucide-react';
 import { apiCall } from '../lib/api';
 import { DISTRICTS } from '../lib/constants';
 import StatCard from '../components/StatCard';
-import { BallotingPie, SmsBar, StageBar, DistrictBar } from '../components/Charts';
+import { BallotingPie, SmsBar, SelectedNoSmsBar, StageBar, DistrictBar } from '../components/Charts';
 import Loading from '../components/Loading';
 
 export default function Stats() {
@@ -26,6 +27,8 @@ export default function Stats() {
   if (error) return <div className="card text-red-600">{error}</div>;
   if (!stats) return null;
 
+  const smallOverall = Number(stats.total || 0) < 5;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -37,12 +40,42 @@ export default function Stats() {
         </div>
         <div className="flex items-center gap-2">
           <label className="text-sm font-medium text-slate-700">District:</label>
-          <select className="input w-48" value={district} onChange={(e) => setDistrict(e.target.value)}>
+          <select
+            className="input w-48"
+            value={district}
+            onChange={(e) => setDistrict(e.target.value)}
+          >
             <option value="">All districts</option>
             {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </div>
       </div>
+
+      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+        <span className="inline-flex items-center gap-1.5">
+          <Clock size={13} />
+          {stats.generated_at
+            ? `Last updated: ${new Date(stats.generated_at).toLocaleString()}`
+            : 'Live community data'}
+        </span>
+        <span>·</span>
+        <span>Sample size: n = {stats.total}</span>
+        {district && (
+          <>
+            <span>·</span>
+            <span>Filtered by district: <b className="text-slate-700">{district}</b></span>
+          </>
+        )}
+      </div>
+
+      {smallOverall && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3 rounded-lg flex gap-2">
+          <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+          <span>
+            Small sample size (n = {stats.total}). Counts are based on few community reports and will change as more applicants submit information. Avoid drawing broad conclusions from small samples.
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="Total applicants" value={stats.total} sub="Sample size (n)" />
@@ -58,6 +91,20 @@ export default function Stats() {
       <div className="grid lg:grid-cols-2 gap-6">
         <BallotingPie stats={stats} />
         <SmsBar stats={stats} />
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <SelectedNoSmsBar stats={stats} />
+        <div className="card">
+          <h3 className="font-semibold text-slate-800 mb-3">Data notes &amp; limitations</h3>
+          <ul className="space-y-2 text-sm text-slate-600 list-disc pl-5">
+            <li>All figures are community-reported by applicants unless labelled admin-verified.</li>
+            <li>This platform is independent and not connected to any official government portal.</li>
+            <li>Portal progress and BOP SMS status are reported separately.</li>
+            <li>Small district samples can fluctuate significantly — do not treat them as official rankings.</li>
+            <li>No names, emails, phone numbers, addresses, application numbers or evidence files are published.</li>
+          </ul>
+        </div>
       </div>
 
       <StageBar stats={stats} />
@@ -82,10 +129,16 @@ export default function Stats() {
             <div className="text-xl font-bold text-brand-700">{stats.evidence_counts?.admin_verified ?? 0}</div>
           </div>
         </div>
+        <p className="mt-3 text-xs text-slate-500">
+          Admin verification means a platform administrator reviewed the evidence for the stated claim. It is not government verification.
+        </p>
       </div>
 
       <div className="card overflow-x-auto">
-        <h3 className="font-semibold text-slate-800 mb-3">District comparison table</h3>
+        <h3 className="font-semibold text-slate-800 mb-1">District comparison table</h3>
+        <p className="text-xs text-slate-500 mb-3">
+          Districts with fewer than 5 respondents are marked as small sample. Sample sizes vary by district.
+        </p>
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-slate-50 text-left text-slate-600">
@@ -93,17 +146,23 @@ export default function Stats() {
               <th className="p-2.5">Total</th>
               <th className="p-2.5">Selected</th>
               <th className="p-2.5">SMS received</th>
+              <th className="p-2.5">Note</th>
             </tr>
           </thead>
           <tbody>
             {stats.districts.length === 0 ? (
-              <tr><td colSpan={4} className="p-4 text-center text-slate-500">No district data yet.</td></tr>
+              <tr><td colSpan={5} className="p-4 text-center text-slate-500">No district data yet.</td></tr>
             ) : stats.districts.map((d) => (
               <tr key={d.district} className="border-t">
                 <td className="p-2.5 font-medium">{d.district}</td>
                 <td className="p-2.5">{d.total}</td>
                 <td className="p-2.5">{d.selected}</td>
                 <td className="p-2.5">{d.sms_received}</td>
+                <td className="p-2.5">
+                  {Number(d.total) < 5
+                    ? <span className="badge-amber">Small sample</span>
+                    : <span className="text-xs text-slate-500">—</span>}
+                </td>
               </tr>
             ))}
           </tbody>
