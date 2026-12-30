@@ -3,6 +3,8 @@ import { FileText, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { PRIVACY_VERSION, WHATSAPP_LINK } from '../lib/constants';
 import { useSettings } from '../context/SettingsContext';
 export default function Terms() {
+  const { whatsapp_link } = useSettings();
+const waLink = whatsapp_link || WHATSAPP_LINK;
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div>
@@ -97,7 +99,7 @@ export default function Terms() {
           <h2 className="font-bold text-brand-900 text-base">11. Contact</h2>
           <p className="mt-2">
             Questions about these terms can be raised through the{' '}
-            <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" className="text-brand-700 underline">
+            <a href={waLink} target="_blank" rel="noreferrer" className="text-brand-700 underline">
               community WhatsApp group
             </a>{' '}
             or the contact method published by the administrator.
