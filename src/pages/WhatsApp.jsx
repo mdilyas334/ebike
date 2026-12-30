@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { MessageCircle, ShieldCheck, AlertTriangle, ArrowRight } from 'lucide-react';
 import { WHATSAPP_LINK } from '../lib/constants';
-
+import { useSettings } from '../context/SettingsContext';
 export default function WhatsApp() {
+  const { whatsapp_link } = useSettings();
+const waLink = whatsapp_link || WHATSAPP_LINK;
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
