@@ -5,7 +5,8 @@ import {
   signInWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
-  updateProfile
+  updateProfile,
+  sendEmailVerification
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { apiCall } from '../lib/api';
@@ -44,6 +45,7 @@ export function AuthProvider({ children }) {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: fullName });
     await cred.user.getIdToken(true);
+    try { await sendEmailVerification(cred.user); } catch (e) {}
     const p = await loadProfile(cred.user, { full_name: fullName, whatsapp });
     return p;
   }
@@ -58,6 +60,13 @@ export function AuthProvider({ children }) {
 
   async function resetPassword(email) {
     return sendPasswordResetEmail(auth, email);
+  }
+
+  async function resendVerification() {
+    if (!firebaseUser) throw new Error('Not signed in');
+    if (firebaseUser.emailVerified) return { alreadyVerified: true };
+    await sendEmailVerification(firebaseUser);
+    return { sent: true };
   }
 
   async function getToken() {
@@ -78,6 +87,7 @@ export function AuthProvider({ children }) {
     signIn,
     logout,
     resetPassword,
+    resendVerification,
     getToken,
     refreshProfile
   };
