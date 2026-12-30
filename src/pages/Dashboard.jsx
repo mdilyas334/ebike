@@ -617,4 +617,69 @@ function OnboardingForm({ onCreated }) {
               <input className="input" value={f.tehsil} onChange={(e) => up('tehsil', e.target.value)} />
             </div>
             <div>
-              <label
+              <label className="label">City / Town</label>
+              <input className="input" value={f.city} onChange={(e) => up('city', e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Full residential address (private)</label>
+              <textarea className="input" rows={2} value={f.address} onChange={(e) => up('address', e.target.value)} />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="card space-y-4">
+          <legend className="font-bold text-brand-900 -mt-7 bg-white px-2">BOP SMS</legend>
+          <div>
+            <label className="label">Have you received an SMS from BOP?</label>
+            <select className="input" value={f.sms_received} onChange={(e) => up('sms_received', e.target.value)}>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="not_sure">Not Sure</option>
+            </select>
+          </div>
+          {f.sms_received === 'yes' && (
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="label">Sender</label>
+                <input className="input" value={f.sender} onChange={(e) => up('sender', e.target.value)} />
+              </div>
+              <div>
+                <label className="label">SMS date</label>
+                <input className="input" type="date" value={f.sms_date} onChange={(e) => up('sms_date', e.target.value)} />
+              </div>
+              <div>
+                <label className="label">SMS type / purpose</label>
+                <input className="input" value={f.sms_type} onChange={(e) => up('sms_type', e.target.value)} />
+              </div>
+            </div>
+          )}
+        </fieldset>
+
+        <fieldset className="card space-y-4">
+          <legend className="font-bold text-brand-900 -mt-7 bg-white px-2">Portal status</legend>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="label">Current reported stage</label>
+              <select className="input" value={f.current_stage} onChange={(e) => up('current_stage', e.target.value)}>
+                {STAGES.map((s, i) => <option key={s} value={i + 1}>{i + 1}. {s}</option>)}
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <div className="card bg-slate-50">
+          <label className="flex items-start gap-3 text-sm text-slate-700">
+            <input type="checkbox" className="mt-1" checked={f.consent} onChange={(e) => up('consent', e.target.checked)} />
+            <span>
+              <b>Privacy consent (version {PRIVACY_VERSION}):</b> I consent to the collection of my application information for the stated project purpose. I understand that personal details and evidence are private, and only anonymized statistics are published publicly. One application per account; duplicate application numbers are blocked.
+            </span>
+          </label>
+        </div>
+
+        <button disabled={busy} className="btn-primary" type="submit">
+          {busy ? 'Submitting…' : 'Submit Application'}
+        </button>
+      </form>
+    </div>
+  );
+}
