@@ -1,19 +1,33 @@
 import { useEffect, useState } from 'react';
 import { apiCall } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { useSettings } from '../context/SettingsContext';
 import { STAGES, DISTRICTS, WHATSAPP_LINK, PRIVACY_VERSION } from '../lib/constants';
 import Loading from '../components/Loading';
 import EvidenceBadge from '../components/EvidenceBadge';
-import { MessageCircle, Upload, CheckCircle2, Clock, FileText, UserCog, ExternalLink, AlertTriangle } from 'lucide-react';
-import { useSettings } from '../context/SettingsContext';
+import {
+  MessageCircle, Upload, CheckCircle2, Clock, FileText, UserCog,
+  ExternalLink, AlertTriangle, Mail, Trash2
+} from 'lucide-react';
+
+function smsStatusLabel(sms) {
+  const s = sms?.status || (sms?.received === true ? 'yes' : sms?.received === false ? 'no' : '');
+  if (s === 'yes') return 'Received';
+  if (s === 'not_sure') return 'Not sure';
+  if (s === 'no') return 'Not received';
+  return '—';
+}
+
 export default function Dashboard() {
+  const { getToken, refreshProfile, profile, firebaseUser, resendVerification } = useAuth();
   const { whatsapp_link } = useSettings();
-const waLink = whatsapp_link || WHATSAPP_LINK;
-  const { getToken, refreshProfile, profile } = useAuth();
+  const waLink = whatsapp_link || WHATSAPP_LINK;
+
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('overview');
+  const [verificationMsg, setVerificationMsg] = useState('');
 
   async function load() {
     setLoading(true);
@@ -31,10 +45,45 @@ const waLink = whatsapp_link || WHATSAPP_LINK;
 
   useEffect(() => { load(); }, []);
 
+  async function handleResendVerification() {
+    try {
+      setVerificationMsg('');
+      await resendVerification();
+      setVerificationMsg('Verification email sent. Please check your inbox.');
+    } catch (e) {
+      setVerificationMsg(e.message || 'Unable to send verification email.');
+    }
+  }
+
+  const VerificationBanner = () => {
+    if (!firebaseUser || firebaseUser.emailVerified) return null;
+    return (
+      <div className="space-y-1">
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3 rounded-lg flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <Mail size={16} /> Your email address is not verified yet. Please check your inbox for the verification link.
+          </span>
+          <button onClick={handleResendVerification} className="btn-secondary text-xs">
+            Resend verification email
+          </button>
+        </div>
+        {verificationMsg && <div className="text-xs text-slate-600">{verificationMsg}</div>}
+      </div>
+    );
+  };
+
   if (loading) return <Loading text="Loading your dashboard…" />;
   if (error) return <div className="card text-red-600">{error}</div>;
   if (!data) return null;
-  if (!data.application) return <OnboardingForm onCreated={load} />;
+
+  if (!data.application) {
+    return (
+      <div className="space-y-4">
+        <VerificationBanner />
+        <OnboardingForm onCreated={load} />
+      </div>
+    );
+  }
 
   const d = data;
   const tabs = [
@@ -48,6 +97,8 @@ const waLink = whatsapp_link || WHATSAPP_LINK;
 
   return (
     <div className="space-y-5">
+      <VerificationBanner />
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-brand-900">My Dashboard</h1>
@@ -100,7 +151,7 @@ function OverviewTab({ d }) {
         {card('Application number', d.application.application_number)}
         {card('Category', d.application.category)}
         {card('Balloting result', (d.balloting.result || '').replace('_', ' '))}
-        {card('BOP SMS', d.sms.received ? 'Received' : 'Not received')}
+        {card('BOP SMS', smsStatusLabel(d.sms))}
         {card('Current reported stage', stageText)}
         {card('District', d.location.district)}
         {card('City / Tehsil', [d.location.city, d.location.tehsil].filter(Boolean).join(', '))}
@@ -117,6 +168,7 @@ function OverviewTab({ d }) {
 function ProgressTab({ d, onUpdated }) {
   const [stage, setStage] = useState(d.status?.current_stage || 1);
   const [note, setNote] = useState('');
+  const [evidenceId, setEvidenceId] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const { getToken } = useAuth();
@@ -126,8 +178,13 @@ function ProgressTab({ d, onUpdated }) {
     setBusy(true); setMsg('');
     try {
       const token = await getToken();
-      await apiCall('updateStatus', { stage: Number(stage), note }, token);
+      await apiCall('updateStatus', {
+        stage: Number(stage),
+        note,
+        evidence_id: evidenceId || ''
+      }, token);
       setNote('');
+      setEvidenceId('');
       setMsg('Stage updated successfully.');
       await onUpdated();
     } catch (err) {
@@ -157,6 +214,18 @@ function ProgressTab({ d, onUpdated }) {
           <label className="label">Optional note</label>
           <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Received call from Urban Unit" />
         </div>
+        <div>
+          <label className="label">Link supporting evidence (optional)</label>
+          <select className="input" value={evidenceId} onChange={(e) => setEvidenceId(e.target.value)}>
+            <option value="">No evidence linked</option>
+            {(d.evidence || []).map(ev => (
+              <option key={ev.evidence_id} value={ev.evidence_id}>{ev.file_name}</option>
+            ))}
+          </select>
+          {(d.evidence || []).length === 0 && (
+            <p className="text-xs text-slate-500 mt-1">Upload evidence in the Evidence tab first if you want to link it.</p>
+          )}
+        </div>
         <button disabled={busy} className="btn-primary" type="submit">
           {busy ? 'Saving…' : 'Save update'}
         </button>
@@ -166,7 +235,10 @@ function ProgressTab({ d, onUpdated }) {
       </form>
 
       <div className="card">
-        <h2 className="font-bold text-brand-900 mb-4">10-stage timeline</h2>
+        <h2 className="font-bold text-brand-900 mb-2">10-stage timeline</h2>
+        <p className="text-xs text-slate-500 mb-4">
+          Stages before your current stage are marked completed (✓). The current stage is in progress. Later stages are pending.
+        </p>
         <ol className="space-y-2">
           {STAGES.map((s, i) => {
             const n = i + 1;
@@ -202,7 +274,7 @@ function EvidenceTab({ d, onUploaded }) {
   async function upload(e) {
     e.preventDefault();
     if (!file) return setMsg('Choose a file first.');
-    if (file.size > 3 * 1024 * 1024) return setMsg('File exceeds 3 MB limit (hosting limit).');
+    if (file.size > 3 * 1024 * 1024) return setMsg('File exceeds 3 MB limit.');
     if (!['image/jpeg','image/png','application/pdf'].includes(file.type)) return setMsg('Only JPG, PNG, PDF allowed.');
     setBusy(true); setMsg('');
     const reader = new FileReader();
@@ -278,6 +350,7 @@ function EvidenceTab({ d, onUploaded }) {
 }
 
 function HistoryTab({ d }) {
+  const evidenceMap = Object.fromEntries((d.evidence || []).map(ev => [ev.evidence_id, ev.file_name]));
   return (
     <div className="card">
       <h2 className="font-bold text-brand-900">Status history (append-only)</h2>
@@ -293,6 +366,11 @@ function HistoryTab({ d }) {
               </div>
               <div className="text-xs text-slate-500">{new Date(h.reported_at).toLocaleString()}</div>
               {h.note && <div className="text-sm text-slate-700 mt-1">{h.note}</div>}
+              {h.evidence_id && evidenceMap[h.evidence_id] && (
+                <div className="mt-1 text-xs text-brand-700 inline-flex items-center gap-1">
+                  <FileText size={12} /> Linked evidence: {evidenceMap[h.evidence_id]}
+                </div>
+              )}
             </li>
           ))}
         </ol>
@@ -309,6 +387,8 @@ function ProfileTab({ d, onUpdated, refreshProfile, profile }) {
   const [newValue, setNewValue] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [delBusy, setDelBusy] = useState(false);
+  const [delMsg, setDelMsg] = useState('');
 
   async function saveContact(e) {
     e.preventDefault();
@@ -334,6 +414,21 @@ function ProfileTab({ d, onUpdated, refreshProfile, profile }) {
       setMsg('Correction request submitted for admin approval.');
     } catch (err) { setMsg(err.message); }
     finally { setBusy(false); }
+  }
+
+  async function requestDeletion() {
+    if (!confirm('Submit an account deletion request to the administrator? Some records may be retained for audit or operational requirements.')) return;
+    setDelBusy(true); setDelMsg('');
+    try {
+      const token = await getToken();
+      await apiCall('requestCorrection', {
+        field: 'account_deletion',
+        new_value: 'User requested account deletion'
+      }, token);
+      setDelMsg('Deletion request submitted to admin for review.');
+      await onUpdated();
+    } catch (err) { setDelMsg(err.message); }
+    finally { setDelBusy(false); }
   }
 
   return (
@@ -390,12 +485,25 @@ function ProfileTab({ d, onUpdated, refreshProfile, profile }) {
             </div>
           )}
         </div>
+
+        <div className="card">
+          <h2 className="font-bold text-brand-900">Account deletion request</h2>
+          <p className="text-xs text-slate-500 mt-1">
+            You may request deletion of your account and personal records. Some records (e.g. audit logs or reports already generated) may be retained for operational or legal reasons.
+          </p>
+          {delMsg && <div className="bg-slate-100 p-2.5 rounded text-sm mt-2">{delMsg}</div>}
+          <button onClick={requestDeletion} disabled={delBusy} className="btn-danger mt-3 text-xs">
+            <Trash2 size={14} /> {delBusy ? 'Submitting…' : 'Request account deletion'}
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
 function WhatsAppTab() {
+  const { whatsapp_link } = useSettings();
+  const waLink = whatsapp_link || WHATSAPP_LINK;
   return (
     <div className="card max-w-2xl">
       <h2 className="text-lg font-bold text-brand-900 flex items-center gap-2">
@@ -408,7 +516,7 @@ function WhatsAppTab() {
         Join WhatsApp Group
       </a>
       <div className="mt-5 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
-        Joining is voluntary. WhatsApp group membership may expose your phone number to other members depending on WhatsApp's group privacy settings. No automated WhatsApp messages are sent by this platform.
+        Joining is voluntary. WhatsApp group membership may expose your phone number to other members depending on WhatsApp&apos;s group privacy settings. No automated WhatsApp messages are sent by this platform.
       </div>
     </div>
   );
@@ -419,7 +527,7 @@ function OnboardingForm({ onCreated }) {
   const [f, setF] = useState({
     application_number: '', category: '',
     result: 'not_sure', district: 'Lahore', tehsil: '', city: '', address: '',
-    sms_received: false, sender: '', sms_date: '', sms_type: '',
+    sms_received: 'not_sure', sender: '', sms_date: '', sms_type: '',
     current_stage: '1',
     consent: false
   });
@@ -509,63 +617,4 @@ function OnboardingForm({ onCreated }) {
               <input className="input" value={f.tehsil} onChange={(e) => up('tehsil', e.target.value)} />
             </div>
             <div>
-              <label className="label">City / Town</label>
-              <input className="input" value={f.city} onChange={(e) => up('city', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Full residential address (private)</label>
-              <textarea className="input" rows={2} value={f.address} onChange={(e) => up('address', e.target.value)} />
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset className="card space-y-4">
-          <legend className="font-bold text-brand-900 -mt-7 bg-white px-2">BOP SMS</legend>
-          <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-            <input type="checkbox" checked={f.sms_received} onChange={(e) => up('sms_received', e.target.checked)} />
-            Received BOP SMS
-          </label>
-          <div className="grid sm:grid-cols-3 gap-4">
-            <div>
-              <label className="label">Sender</label>
-              <input className="input" value={f.sender} onChange={(e) => up('sender', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">SMS date</label>
-              <input className="input" type="date" value={f.sms_date} onChange={(e) => up('sms_date', e.target.value)} />
-            </div>
-            <div>
-              <label className="label">SMS type / purpose</label>
-              <input className="input" value={f.sms_type} onChange={(e) => up('sms_type', e.target.value)} />
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset className="card space-y-4">
-          <legend className="font-bold text-brand-900 -mt-7 bg-white px-2">Portal status</legend>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="label">Current reported stage</label>
-              <select className="input" value={f.current_stage} onChange={(e) => up('current_stage', e.target.value)}>
-                {STAGES.map((s, i) => <option key={s} value={i + 1}>{i + 1}. {s}</option>)}
-              </select>
-            </div>
-          </div>
-        </fieldset>
-
-        <div className="card bg-slate-50">
-          <label className="flex items-start gap-3 text-sm text-slate-700">
-            <input type="checkbox" className="mt-1" checked={f.consent} onChange={(e) => up('consent', e.target.checked)} />
-            <span>
-              <b>Privacy consent (version {PRIVACY_VERSION}):</b> I consent to the collection of my application information for the stated project purpose. I understand that personal details and evidence are private, and only anonymized statistics are published publicly. One application per account; duplicate application numbers are blocked.
-            </span>
-          </label>
-        </div>
-
-        <button disabled={busy} className="btn-primary" type="submit">
-          {busy ? 'Submitting…' : 'Submit Application'}
-        </button>
-      </form>
-    </div>
-  );
-}
+              <label
