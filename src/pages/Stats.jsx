@@ -84,6 +84,7 @@ export default function Stats() {
         <StatCard label="Not selected" value={stats.not_selected} sub="Self-reported" accent="red" />
         <StatCard label="BOP SMS received" value={stats.sms_received} sub="Self-reported" />
         <StatCard label="No BOP SMS" value={stats.sms_not_received} sub="Self-reported" accent="amber" />
+                <StatCard label="SMS status not sure" value={stats.sms_not_sure ?? 0} sub="Self-reported" accent="slate" />
         <StatCard label="Selected without SMS" value={stats.selected_without_sms} sub="Key indicator" accent="red" />
         <StatCard label="Districts represented" value={stats.districts.length} sub="Sample size varies" accent="blue" />
       </div>
