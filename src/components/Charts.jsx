@@ -43,7 +43,8 @@ export function BallotingPie({ stats }) {
 export function SmsBar({ stats }) {
   const data = [
     { name: 'SMS Received', count: stats.sms_received },
-    { name: 'No SMS', count: stats.sms_not_received }
+    { name: 'No SMS', count: stats.sms_not_received },
+    { name: 'Not Sure', count: stats.sms_not_sure ?? 0 }
   ];
   return (
     <div className="card">
