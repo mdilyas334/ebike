@@ -16,7 +16,8 @@ export default function Home() {
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
+const { whatsapp_link } = useSettings();
+const waLink = whatsapp_link || WHATSAPP_LINK;
   async function loadPreview() {
     setLoading(true);
     setError('');
