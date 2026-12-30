@@ -777,7 +777,44 @@ function AnnouncementsTab({ data, onRefresh, getToken }) {
 function SheetsTab({ data, onRefresh, getToken }) {
   const info = data.sheetInfo;
   const sheetUrl = info?.sheet_url || `https://docs.google.com/spreadsheets/d/${SHEET_ID}`;
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            onClick={runBackup}
+            disabled={backupBusy}
+            className="btn-secondary"
+            type="button"
+          >
+            <Database size={15} /> {backupBusy ? 'Creating backup…' : 'Create backup copy'}
+          </button>
+          {backupInfo?.backup_url && (
+            <a
+              href={backupInfo.backup_url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-brand-700 underline"
+            >
+              Open latest backup ({backupInfo.backup_name})
+            </a>
+          )}
+        </div>
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupInfo, setBackupInfo] = useState(null);
 
+  async function runBackup() {
+    if (!confirm('Create a dated backup copy of the Google Sheet in Drive?')) return;
+    setBackupBusy(true);
+    setBackupInfo(null);
+    try {
+      const token = await getToken();
+      const res = await apiCall('adminRunBackup', {}, token);
+      setBackupInfo(res);
+      await onRefresh();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setBackupBusy(false);
+    }
+  }
   function downloadCsv(filename, headers, rows) {
     const csv = [
       headers.join(','),
