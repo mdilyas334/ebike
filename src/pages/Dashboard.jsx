@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Phase2UpdateCard from '../components/Phase2UpdateCard';
 import { apiCall } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -148,6 +149,8 @@ function OverviewTab({ d }) {
 
   return (
     <div className="space-y-4">
+      <Phase2UpdateCard district={d.location?.district} />
+
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {card('Application number', d.application.application_number)}
         {card('Category', d.application.category)}
