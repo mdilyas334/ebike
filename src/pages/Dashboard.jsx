@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { STAGES, DISTRICTS, WHATSAPP_LINK, PRIVACY_VERSION } from '../lib/constants';
 import Loading from '../components/Loading';
+import EvidencePreviewModal from '../components/EvidencePreviewModal';
 import EvidenceBadge from '../components/EvidenceBadge';
 import {
   MessageCircle, Upload, CheckCircle2, Clock, FileText, UserCog,
@@ -270,7 +271,7 @@ function EvidenceTab({ d, onUploaded }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [file, setFile] = useState(null);
-
+  const [previewEv, setPreviewEv] = useState(null);
   async function upload(e) {
     e.preventDefault();
     if (!file) return setMsg('Choose a file first.');
@@ -333,18 +334,29 @@ function EvidenceTab({ d, onUploaded }) {
                   </div>
                   <div className="mt-1"><EvidenceBadge classification={ev.classification} /></div>
                 </div>
-                {ev.url ? (
-                  <a href={ev.url} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
-                    <ExternalLink size={14} /> View
-                  </a>
-                ) : (
-                  <span className="text-xs text-slate-400">Access pending</span>
-                )}
-              </div>
+                                <div className="flex flex-wrap gap-2">
+                  {ev.drive_file_id && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewEv(ev)}
+                      className="btn-primary text-xs"
+                    >
+                      Preview
+                    </button>
+                  )}
+                  {ev.url ? (
+                    <a href={ev.url} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
+                      <ExternalLink size={14} /> Open in Drive
+                    </a>
+                  ) : (
+                    <span className="text-xs text-slate-400">Access pending</span>
+                  )}
+                </div>
             ))}
           </div>
         )}
       </div>
+            <EvidencePreviewModal evidence={previewEv} onClose={() => setPreviewEv(null)} />
     </div>
   );
 }
