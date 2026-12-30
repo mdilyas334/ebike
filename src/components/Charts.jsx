@@ -21,8 +21,16 @@ export function BallotingPie({ stats }) {
       </div>
       <ResponsiveContainer width="100%" height={260}>
         <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" outerRadius={85} label={({ name, value }) => value ? `${name}: ${value}` : ''}>
-            {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            outerRadius={85}
+            label={({ name, value }) => (value ? `${name}: ${value}` : '')}
+          >
+            {data.map((_, i) => (
+              <Cell key={i} fill={COLORS[i % COLORS.length]} />
+            ))}
           </Pie>
           <Tooltip />
           <Legend />
@@ -59,6 +67,36 @@ export function SmsBar({ stats }) {
   );
 }
 
+export function SelectedNoSmsBar({ stats }) {
+  const withoutSms = Number(stats.selected_without_sms || 0);
+  const totalSelected = Number(stats.selected || 0);
+  const withSms = Math.max(0, totalSelected - withoutSms);
+  const data = [
+    { name: 'Selected + SMS reported', count: withSms },
+    { name: 'Selected without SMS', count: withoutSms }
+  ];
+  return (
+    <div className="card">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-semibold text-slate-800">Selected applicants without BOP SMS</h3>
+        <span className="text-xs text-slate-500">n = {stats.selected} selected · Self-reported</span>
+      </div>
+      <ResponsiveContainer width="100%" height={240}>
+        <BarChart data={data}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+          <YAxis allowDecimals={false} />
+          <Tooltip />
+          <Bar dataKey="count" fill="#d97706" radius={[6, 6, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="mt-3 text-xs text-slate-500">
+        Counts applicants who reported a <b>Selected</b> balloting result and <b>No BOP SMS</b>. Information is community-reported and requires official verification.
+      </div>
+    </div>
+  );
+}
+
 export function StageBar({ stats }) {
   const data = STAGES.map((s, i) => ({
     stage: `${i + 1}`,
@@ -76,7 +114,10 @@ export function StageBar({ stats }) {
           <CartesianGrid strokeDasharray="3 3" vertical={false} />
           <XAxis dataKey="stage" />
           <YAxis allowDecimals={false} />
-          <Tooltip formatter={(v, _n, p) => [v, p.payload.name]} labelFormatter={(l) => `Stage ${l}`} />
+          <Tooltip
+            formatter={(v, _n, p) => [v, p.payload.name]}
+            labelFormatter={(l) => `Stage ${l}`}
+          />
           <Bar dataKey="count" fill="#166534" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
