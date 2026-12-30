@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { STAGES, DISTRICTS, SHEET_ID } from '../lib/constants';
 import StatCard from '../components/StatCard';
 import EvidenceBadge from '../components/EvidenceBadge';
+import { downloadReportPdf, downloadReportCsv } from '../lib/reportPdf';
 import { BallotingPie, SmsBar, StageBar, DistrictBar } from '../components/Charts';
 import Loading from '../components/Loading';
 import {
@@ -427,8 +428,12 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
   const [type, setType] = useState('district');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [reportingPeriod, setReportingPeriod] = useState('');
+  const [methodology, setMethodology] = useState('');
+  const [limitations, setLimitations] = useState('');
   const [published, setPublished] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState('');
 
   function generatePreview() {
     if (!stats) return;
@@ -448,6 +453,13 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
     }
     setTitle((t) => t || `${type.replace('_', ' ')} report — ${dateStr}`);
     setBody(text);
+    if (!reportingPeriod) setReportingPeriod('Current month');
+    if (!methodology) setMethodology(
+      'Data collected from voluntary applicant submissions on this independent platform. Applicants self-report application progress, balloting result and BOP SMS status. Evidence files are reviewed by the platform admin and classified as self-reported, screenshot-supported or admin-verified.'
+    );
+    if (!limitations) setLimitations(
+      'Figures are community-reported and not official government statistics. Samples are self-selected and may not be representative. Admin verification is not government verification. Duplicate or inaccurate entries may exist and no figure here should be treated as an official record.'
+    );
   }
 
   async function saveReport(e) {
@@ -456,8 +468,14 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
     setBusy(true);
     try {
       const token = await getToken();
-      await apiCall('adminGenerateReport', { title, body, type, published }, token);
+      await apiCall('adminGenerateReport', {
+        title, body, type, published,
+        reporting_period: reportingPeriod.trim(),
+        methodology: methodology.trim(),
+        limitations: limitations.trim()
+      }, token);
       setTitle(''); setBody(''); setPublished(false);
+      setReportingPeriod(''); setMethodology(''); setLimitations('');
       await onRefresh();
     } catch (err) { alert(err.message); }
     finally { setBusy(false); }
@@ -466,7 +484,10 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
   async function togglePublish(r) {
     try {
       const token = await getToken();
-      await apiCall('adminPublishReport', { report_id: r.report_id, published: !(r.published === true || r.published === 'true') }, token);
+      await apiCall('adminPublishReport', {
+        report_id: r.report_id,
+        published: !(r.published === true || r.published === 'true')
+      }, token);
       await onRefresh();
     } catch (e) { alert(e.message); }
   }
@@ -478,6 +499,17 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
       await apiCall('adminDeleteReport', { id }, token);
       await onRefresh();
     } catch (e) { alert(e.message); }
+  }
+
+  async function handlePdf(r) {
+    setPdfBusy(r.report_id);
+    try {
+      await downloadReportPdf(r);
+    } catch (e) {
+      alert('PDF export failed: ' + e.message);
+    } finally {
+      setPdfBusy('');
+    }
   }
 
   return (
@@ -518,15 +550,50 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
             <label className="label">Report title</label>
             <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="label">Reporting period</label>
+              <input
+                className="input"
+                value={reportingPeriod}
+                onChange={(e) => setReportingPeriod(e.target.value)}
+                placeholder="e.g. December 2025"
+              />
+            </div>
+            <div className="flex items-end">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
+                Publish to public Reports page
+              </label>
+            </div>
+          </div>
           <div>
             <label className="label">Report body</label>
             <textarea className="input" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} />
-            Publish immediately to public Reports page
-          </label>
-          <button disabled={busy} className="btn-primary" type="submit">{busy ? 'Saving…' : 'Save report'}</button>
+          <div>
+            <label className="label">Methodology</label>
+            <textarea
+              className="input"
+              rows={3}
+              value={methodology}
+              onChange={(e) => setMethodology(e.target.value)}
+              placeholder="How data was collected and processed"
+            />
+          </div>
+          <div>
+            <label className="label">Limitations</label>
+            <textarea
+              className="input"
+              rows={3}
+              value={limitations}
+              onChange={(e) => setLimitations(e.target.value)}
+              placeholder="What this report cannot claim or conclude"
+            />
+          </div>
+          <button disabled={busy} className="btn-primary" type="submit">
+            {busy ? 'Saving…' : 'Save report'}
+          </button>
         </form>
       </div>
 
@@ -539,16 +606,38 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
             {data.reports.map((r) => {
               const isPub = r.published === true || r.published === 'true';
               return (
-                <div key={r.report_id} className="border rounded-lg p-3 flex flex-wrap justify-between items-center gap-2">
-                  <div>
-                    <div className="font-medium">{r.title}</div>
-                    <div className="text-xs text-slate-500">{r.type} · {new Date(r.created_at).toLocaleString()}</div>
+                <div key={r.report_id} className="border rounded-lg p-3 space-y-2">
+                  <div className="flex flex-wrap justify-between items-start gap-2">
+                    <div>
+                      <div className="font-medium">{r.title}</div>
+                      <div className="text-xs text-slate-500">
+                        {String(r.type || 'custom').replace('_', ' ')}
+                        {' · '}
+                        {r.created_at ? new Date(r.created_at).toLocaleString() : ''}
+                        {r.reporting_period && ` · ${r.reporting_period}`}
+                      </div>
+                    </div>
+                    <span className={isPub ? 'badge-green' : 'badge-amber'}>
+                      {isPub ? 'Published' : 'Draft'}
+                    </span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => handlePdf(r)}
+                      disabled={pdfBusy === r.report_id}
+                      className="btn-secondary text-xs"
+                    >
+                      <Download size={13} /> {pdfBusy === r.report_id ? 'Building PDF…' : 'PDF'}
+                    </button>
+                    <button onClick={() => downloadReportCsv(r)} className="btn-secondary text-xs">
+                      <Download size={13} /> CSV
+                    </button>
                     <button onClick={() => togglePublish(r)} className="btn-secondary text-xs">
                       {isPub ? 'Unpublish' : 'Publish'}
                     </button>
-                    <button onClick={() => deleteReport(r.report_id)} className="btn-danger text-xs"><Trash2 size={13} /> Delete</button>
+                    <button onClick={() => deleteReport(r.report_id)} className="btn-danger text-xs">
+                      <Trash2 size={13} /> Delete
+                    </button>
                   </div>
                 </div>
               );
@@ -559,7 +648,6 @@ function StatsReportsTab({ data, onRefresh, getToken }) {
     </div>
   );
 }
-
 function AnnouncementsTab({ data, onRefresh, getToken }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
