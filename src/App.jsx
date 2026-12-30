@@ -7,6 +7,9 @@ import Stats from './pages/Stats';
 import HowItWorks from './pages/HowItWorks';
 import Announcements from './pages/Announcements';
 import Reports from './pages/Reports';
+import WhatsApp from './pages/WhatsApp';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import Terms from './pages/Terms';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
@@ -22,6 +25,9 @@ export default function App() {
         <Route path="/how-it-works" element={<HowItWorks />} />
         <Route path="/announcements" element={<Announcements />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/whatsapp" element={<WhatsApp />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
