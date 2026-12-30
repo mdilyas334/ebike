@@ -5,8 +5,10 @@ import { STAGES, DISTRICTS, WHATSAPP_LINK, PRIVACY_VERSION } from '../lib/consta
 import Loading from '../components/Loading';
 import EvidenceBadge from '../components/EvidenceBadge';
 import { MessageCircle, Upload, CheckCircle2, Clock, FileText, UserCog, ExternalLink, AlertTriangle } from 'lucide-react';
-
+import { useSettings } from '../context/SettingsContext';
 export default function Dashboard() {
+  const { whatsapp_link } = useSettings();
+const waLink = whatsapp_link || WHATSAPP_LINK;
   const { getToken, refreshProfile, profile } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -53,7 +55,7 @@ export default function Dashboard() {
             Application number: <span className="font-semibold text-slate-800">{d.application.application_number}</span>
           </p>
         </div>
-        <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" className="btn-secondary self-start">
+        <a href={waLink} target="_blank" rel="noreferrer" className="btn-secondary self-start">
           <MessageCircle size={16} /> Join WhatsApp Group
         </a>
       </div>
@@ -402,7 +404,7 @@ function WhatsAppTab() {
       <p className="mt-2 text-sm text-slate-600">
         Join the community for applicant discussions, updates and general inquiries.
       </p>
-      <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" className="btn-primary mt-4">
+      <a href={waLink} target="_blank" rel="noreferrer" className="btn-primary mt-4">
         Join WhatsApp Group
       </a>
       <div className="mt-5 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
