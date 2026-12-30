@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Lock, FileText, AlertTriangle } from 'lucide-react';
 import { PRIVACY_VERSION, WHATSAPP_LINK } from '../lib/constants';
-
+import { useSettings } from '../context/SettingsContext';
 export default function PrivacyPolicy() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
