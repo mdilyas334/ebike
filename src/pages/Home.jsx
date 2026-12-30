@@ -83,7 +83,7 @@ const waLink = whatsapp_link || WHATSAPP_LINK;
             <BarChart3 size={16} /> View Community Statistics
           </Link>
           <a
-            href={WHATSAPP_LINK}
+            href={waLink}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 border border-white/50 px-5 py-2.5 rounded-lg font-medium hover:bg-white/10"
