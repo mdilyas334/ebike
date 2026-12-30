@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Bike, Menu, X, LogOut, ShieldCheck, MessageCircle } from 'lucide-react';
+import { Bike, Menu, X, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { WHATSAPP_LINK } from '../lib/constants';
 
 export default function Layout({ children }) {
-  const { firebaseUser, profile, isAdmin, logout } = useAuth();
+  const { firebaseUser, isAdmin, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -27,9 +27,10 @@ export default function Layout({ children }) {
           <span className="flex items-center gap-1.5">
             <ShieldCheck size={14} /> Independent applicant-support platform — not an official Punjab Government or Bank of Punjab website
           </span>
-          <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" className="underline hover:text-white">
-            WhatsApp Community
-          </a>
+          <div className="flex items-center gap-3">
+            <Link to="/whatsapp" className="underline hover:text-white">WhatsApp</Link>
+            <Link to="/privacy" className="underline hover:text-white">Privacy</Link>
+          </div>
         </div>
       </div>
 
@@ -51,11 +52,15 @@ export default function Layout({ children }) {
             <NavLink to="/how-it-works" className={linkCls}>How It Works</NavLink>
             <NavLink to="/announcements" className={linkCls}>Announcements</NavLink>
             <NavLink to="/reports" className={linkCls}>Reports</NavLink>
+            <NavLink to="/whatsapp" className={linkCls}>WhatsApp</NavLink>
             {firebaseUser ? (
               <>
                 {isAdmin && <NavLink to="/admin" className={linkCls}>Admin</NavLink>}
                 <NavLink to="/dashboard" className={linkCls}>Dashboard</NavLink>
-                <button onClick={handleLogout} className="ml-1 inline-flex items-center gap-1 px-3 py-2 rounded-md text-sm text-red-600 hover:bg-red-50">
+                <button
+                  onClick={handleLogout}
+                  className="ml-1 inline-flex items-center gap-1 px-3 py-2 rounded-md text-sm text-red-600 hover:bg-red-50"
+                >
                   <LogOut size={15} /> Logout
                 </button>
               </>
@@ -67,7 +72,11 @@ export default function Layout({ children }) {
             )}
           </nav>
 
-          <button className="md:hidden p-2 text-slate-700" onClick={() => setOpen(!open)} aria-label="Menu">
+          <button
+            className="md:hidden p-2 text-slate-700"
+            onClick={() => setOpen(!open)}
+            aria-label="Menu"
+          >
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
@@ -79,11 +88,33 @@ export default function Layout({ children }) {
             <NavLink to="/how-it-works" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100">How It Works</NavLink>
             <NavLink to="/announcements" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100">Announcements</NavLink>
             <NavLink to="/reports" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100">Reports</NavLink>
+            <NavLink to="/whatsapp" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100">Join WhatsApp Group</NavLink>
+            <NavLink to="/privacy" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100">Privacy Policy</NavLink>
+            <NavLink to="/terms" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-slate-100">Terms &amp; Conditions</NavLink>
             {firebaseUser ? (
               <>
-                {isAdmin && <NavLink to="/admin" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm font-medium text-brand-800 bg-brand-50">Admin Dashboard</NavLink>}
-                <NavLink to="/dashboard" onClick={() => setOpen(false)} className="block px-3 py-2 rounded-md text-sm font-medium text-brand-800 bg-brand-50">My Dashboard</NavLink>
-                <button onClick={handleLogout} className="block w-full text-left px-3 py-2 rounded-md text-sm text-red-600 hover:bg-red-50">Logout</button>
+                {isAdmin && (
+                  <NavLink
+                    to="/admin"
+                    onClick={() => setOpen(false)}
+                    className="block px-3 py-2 rounded-md text-sm font-medium text-brand-800 bg-brand-50"
+                  >
+                    Admin Dashboard
+                  </NavLink>
+                )}
+                <NavLink
+                  to="/dashboard"
+                  onClick={() => setOpen(false)}
+                  className="block px-3 py-2 rounded-md text-sm font-medium text-brand-800 bg-brand-50"
+                >
+                  My Dashboard
+                </NavLink>
+                <button
+                  onClick={handleLogout}
+                  className="block w-full text-left px-3 py-2 rounded-md text-sm text-red-600 hover:bg-red-50"
+                >
+                  Logout
+                </button>
               </>
             ) : (
               <>
@@ -111,11 +142,16 @@ export default function Layout({ children }) {
               <Link to="/statistics" className="block text-slate-600 hover:text-brand-700">Community Statistics</Link>
               <Link to="/how-it-works" className="block text-slate-600 hover:text-brand-700">How It Works</Link>
               <Link to="/reports" className="block text-slate-600 hover:text-brand-700">Reports &amp; Petitions</Link>
-              <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" className="block text-slate-600 hover:text-brand-700">WhatsApp Community</a>
+              <Link to="/announcements" className="block text-slate-600 hover:text-brand-700">Announcements</Link>
+              <Link to="/whatsapp" className="block text-slate-600 hover:text-brand-700">Join WhatsApp Group</Link>
             </div>
           </div>
           <div>
-            <div className="font-semibold text-slate-800 mb-2">Disclaimers</div>
+            <div className="font-semibold text-slate-800 mb-2">Legal &amp; Disclaimers</div>
+            <div className="space-y-1 mb-3">
+              <Link to="/privacy" className="block text-slate-600 hover:text-brand-700">Privacy Policy</Link>
+              <Link to="/terms" className="block text-slate-600 hover:text-brand-700">Terms &amp; Conditions</Link>
+            </div>
             <ul className="space-y-1 text-slate-600 text-xs">
               <li>• Not an official Punjab Government or Bank of Punjab website.</li>
               <li>• Statistics are self-reported unless labelled admin-verified.</li>
@@ -124,7 +160,7 @@ export default function Layout({ children }) {
           </div>
         </div>
         <div className="border-t py-3 text-center text-xs text-slate-500">
-          © {new Date().getFullYear()} Punjab E-Bike Tracking &amp; Community. Independent applicant support initiative.
+          © {new Date().getFullYear()} Punjab E-Bike Tracking &amp; Community. Independent applicant support initiative. Not affiliated with the Punjab Government or Bank of Punjab.
         </div>
       </footer>
     </div>
