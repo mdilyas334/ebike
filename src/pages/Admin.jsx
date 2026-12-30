@@ -8,7 +8,7 @@ import { BallotingPie, SmsBar, StageBar, DistrictBar } from '../components/Chart
 import Loading from '../components/Loading';
 import {
   Users, FileCheck2, BarChart3, Megaphone, Table2, ClipboardList, LayoutDashboard,
-  ExternalLink, X, Download, Edit3, Trash2, Search, Settings, Save
+  ExternalLink, X, Download, Edit3, Trash2, Search, Settings, Save, AlertTriangle
 } from 'lucide-react';
 
 export default function Admin() {
@@ -59,6 +59,7 @@ export default function Admin() {
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
     { id: 'sheets', label: 'Google Sheets', icon: Table2 },
     { id: 'logs', label: 'Activity Logs', icon: ClipboardList },
+        { id: 'corrections', label: 'Corrections', icon: AlertTriangle },
     { id: 'settings', label: 'System Settings', icon: Settings }
   ];
 
@@ -87,7 +88,9 @@ export default function Admin() {
       {tab === 'announcements' && <AnnouncementsTab data={data} onRefresh={loadAll} getToken={getToken} />}
       {tab === 'sheets' && <SheetsTab data={data} onRefresh={loadAll} getToken={getToken} />}
       {tab === 'logs' && <LogsTab data={data} />}
+      
       {tab === 'settings' && <SettingsTab data={data} onRefresh={loadAll} getToken={getToken} />}
+            {tab === 'corrections' && <CorrectionsTab data={data} onRefresh={loadAll} getToken={getToken} />}
     </div>
   );
 }
@@ -788,7 +791,111 @@ function LogsTab({ data }) {
     </div>
   );
 }
+function CorrectionsTab({ data, onRefresh, getToken }) {
+  const [busyId, setBusyId] = useState('');
 
+  async function resolve(requestId, status) {
+    if (status === 'approved') {
+      const row = data.corrections.find(c => c.request_id === requestId);
+      const msg = row?.field === 'account_deletion'
+        ? 'Approve this account deletion request? This will anonymize the applicant personal details.'
+        : 'Approve this correction request?';
+      if (!confirm(msg)) return;
+    } else {
+      if (!confirm('Reject this request?')) return;
+    }
+    setBusyId(requestId);
+    try {
+      const token = await getToken();
+      await apiCall('adminResolveCorrection', { request_id: requestId, status }, token);
+      await onRefresh();
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  const pending = data.corrections.filter(c => c.status === 'pending');
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-bold text-brand-900">Correction &amp; Deletion Requests</h2>
+          <p className="text-xs text-slate-500">
+            {pending.length} pending · {data.corrections.length} total
+          </p>
+        </div>
+        <button onClick={onRefresh} className="btn-secondary text-xs">Refresh</button>
+      </div>
+
+      {data.corrections.length === 0 ? (
+        <div className="card text-center py-8 text-slate-500">No correction requests yet.</div>
+      ) : (
+        <div className="space-y-3">
+          {data.corrections.map((c) => (
+            <div key={c.request_id} className="card flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`badge ${
+                    c.field === 'account_deletion' ? 'badge-red' :
+                    c.field === 'full_name' ? 'badge-blue' : 'badge-slate'
+                  }`}>
+                    {c.field === 'account_deletion' ? 'Account deletion' : c.field.replace('_', ' ')}
+                  </span>
+                  <span className={
+                    c.status === 'approved' ? 'badge-green' :
+                    c.status === 'rejected' ? 'badge-red' : 'badge-amber'
+                  }>
+                    {c.status}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {c.created_at ? new Date(c.created_at).toLocaleString() : ''}
+                  </span>
+                </div>
+                <div className="text-sm">
+                  <b>{c.email}</b>
+                  {c.application_id && (
+                    <span className="text-xs text-slate-500"> · app ID {c.application_id.slice(0, 8)}…</span>
+                  )}
+                </div>
+                <div className="text-sm text-slate-700">
+                  Requested value: <b>{c.new_value}</b>
+                </div>
+                {c.reviewed_by && (
+                  <div className="text-xs text-slate-500">
+                    Reviewed by {c.reviewed_by}
+                    {c.reviewed_at ? ` · ${new Date(c.reviewed_at).toLocaleString()}` : ''}
+                  </div>
+                )}
+              </div>
+
+              {c.status === 'pending' && (
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    disabled={busyId === c.request_id}
+                    onClick={() => resolve(c.request_id, 'approved')}
+                    className="btn-primary text-xs"
+                  >
+                    {busyId === c.request_id ? 'Working…' : 'Approve'}
+                  </button>
+                  <button
+                    disabled={busyId === c.request_id}
+                    onClick={() => resolve(c.request_id, 'rejected')}
+                    className="btn-danger text-xs"
+                  >
+                    Reject
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 function SettingsTab({ data, onRefresh, getToken }) {
   const [whatsappLink, setWhatsappLink] = useState(data.settings?.whatsapp_link || '');
   const [busy, setBusy] = useState(false);
