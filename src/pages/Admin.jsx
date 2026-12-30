@@ -139,6 +139,7 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
   const [smsFilter, setSmsFilter] = useState('');
   const [detail, setDetail] = useState(null);
 
+    const smsOf = (a) => a.sms_status || (a.sms_received ? 'yes' : 'no');
   const filtered = data.applicants.filter((a) => {
     const s = q.toLowerCase();
     const matchesSearch = !s ||
@@ -148,12 +149,13 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
       (a.district || '').toLowerCase().includes(s);
     const matchesDistrict = !districtFilter || a.district === districtFilter;
     const matchesBalloting = !ballotingFilter || a.balloting === ballotingFilter;
+    const st = smsOf(a);
     const matchesSms = !smsFilter ||
-      (smsFilter === 'received' && a.sms_received === true) ||
-      (smsFilter === 'not_received' && a.sms_received === false);
+      (smsFilter === 'received' && st === 'yes') ||
+      (smsFilter === 'not_received' && st === 'no') ||
+      (smsFilter === 'not_sure' && st === 'not_sure');
     return matchesSearch && matchesDistrict && matchesBalloting && matchesSms;
   });
-
   async function openDetail(row) {
     setDetail({ loading: true, row });
     try {
@@ -209,10 +211,11 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
             <option value="not_selected">Not Selected</option>
             <option value="not_sure">Not Sure</option>
           </select>
-          <select className="input w-36 text-xs" value={smsFilter} onChange={(e) => setSmsFilter(e.target.value)}>
+                   <select className="input w-36 text-xs" value={smsFilter} onChange={(e) => setSmsFilter(e.target.value)}>
             <option value="">All SMS status</option>
             <option value="received">SMS received</option>
             <option value="not_received">No SMS</option>
+            <option value="not_sure">Not sure</option>
           </select>
           <button onClick={exportCsv} className="btn-secondary text-xs"><Download size={14} /> Export CSV</button>
         </div>
@@ -247,7 +250,7 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
                 </td>
                 <td className="p-3">{a.district}</td>
                 <td className="p-3 capitalize">{(a.balloting || '').replace('_', ' ')}</td>
-                <td className="p-3">{a.sms_received ? 'Yes' : 'No'}</td>
+                               <td className="p-3">{smsOf(a) === 'yes' ? 'Yes' : smsOf(a) === 'not_sure' ? 'Not sure' : 'No'}</td>
                 <td className="p-3">{a.current_stage ? `${a.current_stage}. ${STAGES[a.current_stage - 1]}` : '—'}</td>
                 <td className="p-3">
                   <button onClick={() => openDetail(a)} className="text-brand-700 text-xs font-medium hover:underline">View</button>
@@ -275,18 +278,26 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
                   <Info label="District" value={detail.location.district} />
                   <Info label="Tehsil / City" value={[detail.location.tehsil, detail.location.city].filter(Boolean).join(', ')} />
                   <Info label="Balloting" value={(detail.balloting.result || '').replace('_', ' ')} />
-                  <Info label="SMS received" value={detail.sms.received ? 'Yes' : 'No'} />
+                                   <Info label="SMS status" value={
+                    detail.sms.status === 'yes' ? 'Received' :
+                    detail.sms.status === 'not_sure' ? 'Not sure' :
+                    detail.sms.status === 'no' ? 'Not received' : '—'
+                  } />
                   <Info label="Current stage" value={detail.status.current_stage ? `${detail.status.current_stage}. ${STAGES[detail.status.current_stage - 1]}` : '—'} />
                 </div>
                 <div className="mt-5">
                   <h3 className="font-semibold text-sm text-slate-800 mb-2">Status history</h3>
                   <div className="space-y-2">
-                    {detail.history.map((h) => (
-                      <div key={h.reported_at + h.stage} className="text-xs border-l-2 border-brand-600 pl-3">
-                        <b>{h.stage}. {STAGES[h.stage - 1]}</b> — {new Date(h.reported_at).toLocaleString()}
-                        {h.note && <div className="text-slate-600">{h.note}</div>}
-                      </div>
-                    ))}
+                                        {detail.history.map((h) => {
+                      const ev = (detail.evidence || []).find(e => e.evidence_id === h.evidence_id);
+                      return (
+                        <div key={h.reported_at + h.stage} className="text-xs border-l-2 border-brand-600 pl-3">
+                          <b>{h.stage}. {STAGES[h.stage - 1]}</b> — {new Date(h.reported_at).toLocaleString()}
+                          {h.note && <div className="text-slate-600">{h.note}</div>}
+                          {ev && <div className="text-brand-700">Linked evidence: {ev.file_name}</div>}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
                 {detail.corrections?.length > 0 && (
