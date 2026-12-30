@@ -92,7 +92,27 @@ const waLink = whatsapp_link || WHATSAPP_LINK;
           </a>
         </div>
       </section>
-
+      <section className="card border-brand-200 bg-brand-50">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="bg-brand-700 text-white p-2 rounded-lg shrink-0">
+              <Megaphone size={18} />
+            </div>
+            <div>
+              <h2 className="font-bold text-brand-900">Phase 2 distribution update</h2>
+              <p className="text-sm text-slate-600 mt-1">
+                Distribution has started in Lahore (30 Dec 2026 – 7 Jan 2027). Other districts
+                will follow in phases, with a target to complete province-wide distribution by
+                April 2027. Selection is not final delivery — biometric and physical verification
+                are mandatory.
+              </p>
+            </div>
+          </div>
+          <Link to="/announcements" className="btn-secondary text-xs shrink-0">
+            Read full announcement
+          </Link>
+        </div>
+      </section>
       {/* Live community statistics preview */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
