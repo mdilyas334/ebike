@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { apiCall } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { STAGES, EVIDENCE_LABELS, SHEET_ID } from '../lib/constants';
+import { STAGES, DISTRICTS, SHEET_ID } from '../lib/constants';
 import StatCard from '../components/StatCard';
 import EvidenceBadge from '../components/EvidenceBadge';
 import { BallotingPie, SmsBar, StageBar, DistrictBar } from '../components/Charts';
 import Loading from '../components/Loading';
 import {
   Users, FileCheck2, BarChart3, Megaphone, Table2, ClipboardList, LayoutDashboard,
-  ExternalLink, Check, X, Download, Edit3, Trash2, Search
+  ExternalLink, X, Download, Edit3, Trash2, Search, Settings, Save
 } from 'lucide-react';
 
 export default function Admin() {
@@ -18,14 +18,14 @@ export default function Admin() {
   const [error, setError] = useState('');
   const [data, setData] = useState({
     overview: null, applicants: [], evidence: [], corrections: [],
-    logs: [], sheetInfo: null, allAnns: [], reports: [], stats: null
+    logs: [], sheetInfo: null, allAnns: [], reports: [], stats: null, settings: null
   });
 
   async function loadAll() {
     setLoading(true); setError('');
     try {
       const token = await getToken();
-      const [overview, applicants, evidence, corrections, logs, sheetInfo, stats, anns, reports] = await Promise.all([
+      const [overview, applicants, evidence, corrections, logs, sheetInfo, stats, anns, reports, settings] = await Promise.all([
         apiCall('adminOverview', {}, token),
         apiCall('adminList', {}, token),
         apiCall('adminEvidence', {}, token),
@@ -34,10 +34,11 @@ export default function Admin() {
         apiCall('adminSheetInfo', {}, token),
         apiCall('publicStats', { district: '' }),
         apiCall('listAnnouncements'),
-        apiCall('listReports')
+        apiCall('listReports'),
+        apiCall('getSettings')
       ]);
       setData({ overview, applicants, evidence, corrections, logs, sheetInfo, stats,
-        allAnns: anns, reports });
+        allAnns: anns, reports, settings });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -57,7 +58,8 @@ export default function Admin() {
     { id: 'stats', label: 'Statistics & Reports', icon: BarChart3 },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
     { id: 'sheets', label: 'Google Sheets', icon: Table2 },
-    { id: 'logs', label: 'Activity Logs', icon: ClipboardList }
+    { id: 'logs', label: 'Activity Logs', icon: ClipboardList },
+    { id: 'settings', label: 'System Settings', icon: Settings }
   ];
 
   return (
@@ -85,6 +87,7 @@ export default function Admin() {
       {tab === 'announcements' && <AnnouncementsTab data={data} onRefresh={loadAll} getToken={getToken} />}
       {tab === 'sheets' && <SheetsTab data={data} onRefresh={loadAll} getToken={getToken} />}
       {tab === 'logs' && <LogsTab data={data} />}
+      {tab === 'settings' && <SettingsTab data={data} onRefresh={loadAll} getToken={getToken} />}
     </div>
   );
 }
@@ -102,6 +105,7 @@ function OverviewTab({ data, onRefresh }) {
         <StatCard label="Pending corrections" value={o.pending_corrections} accent="amber" />
         <StatCard label="Announcements" value={o.announcements} accent="blue" />
         <StatCard label="Reports" value={o.reports} accent="blue" />
+        <StatCard label="Duplicate submit attempts" value={o.duplicate_attempts ?? 0} accent="amber" />
       </div>
       <div className="card">
         <div className="flex items-center justify-between mb-3">
@@ -130,19 +134,27 @@ function OverviewTab({ data, onRefresh }) {
 
 function ApplicantsTab({ data, onRefresh, getToken }) {
   const [q, setQ] = useState('');
+  const [districtFilter, setDistrictFilter] = useState('');
+  const [ballotingFilter, setBallotingFilter] = useState('');
+  const [smsFilter, setSmsFilter] = useState('');
   const [detail, setDetail] = useState(null);
-  const [detailLoading, setDetailLoading] = useState(false);
 
   const filtered = data.applicants.filter((a) => {
     const s = q.toLowerCase();
-    return !s || a.application_number.toLowerCase().includes(s) ||
+    const matchesSearch = !s ||
+      a.application_number.toLowerCase().includes(s) ||
       a.applicant_name.toLowerCase().includes(s) ||
       a.email.toLowerCase().includes(s) ||
       (a.district || '').toLowerCase().includes(s);
+    const matchesDistrict = !districtFilter || a.district === districtFilter;
+    const matchesBalloting = !ballotingFilter || a.balloting === ballotingFilter;
+    const matchesSms = !smsFilter ||
+      (smsFilter === 'received' && a.sms_received === true) ||
+      (smsFilter === 'not_received' && a.sms_received === false);
+    return matchesSearch && matchesDistrict && matchesBalloting && matchesSms;
   });
 
   async function openDetail(row) {
-    setDetailLoading(true);
     setDetail({ loading: true, row });
     try {
       const token = await getToken();
@@ -151,8 +163,6 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
     } catch (e) {
       alert(e.message);
       setDetail(null);
-    } finally {
-      setDetailLoading(false);
     }
   }
 
@@ -187,7 +197,29 @@ function ApplicantsTab({ data, onRefresh, getToken }) {
           <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
           <input className="input pl-9" placeholder="Search application, name, email, district…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <button onClick={exportCsv} className="btn-secondary text-xs"><Download size={14} /> Export CSV</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <select className="input w-40 text-xs" value={districtFilter} onChange={(e) => setDistrictFilter(e.target.value)}>
+            <option value="">All districts</option>
+            {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select className="input w-36 text-xs" value={ballotingFilter} onChange={(e) => setBallotingFilter(e.target.value)}>
+            <option value="">All balloting</option>
+            <option value="selected">Selected</option>
+            <option value="waiting">Waiting List</option>
+            <option value="not_selected">Not Selected</option>
+            <option value="not_sure">Not Sure</option>
+          </select>
+          <select className="input w-36 text-xs" value={smsFilter} onChange={(e) => setSmsFilter(e.target.value)}>
+            <option value="">All SMS status</option>
+            <option value="received">SMS received</option>
+            <option value="not_received">No SMS</option>
+          </select>
+          <button onClick={exportCsv} className="btn-secondary text-xs"><Download size={14} /> Export CSV</button>
+        </div>
+      </div>
+
+      <div className="text-xs text-slate-500">
+        Showing {filtered.length} of {data.applicants.length} applicants
       </div>
 
       <div className="card overflow-x-auto p-0">
@@ -294,13 +326,29 @@ function Info({ label, value }) {
 }
 
 function EvidenceTabAdmin({ data, onRefresh, getToken }) {
-  async function classify(evId, classification) {
+  async function classify(evId, classification, reviewNotes) {
     try {
       const token = await getToken();
-      await apiCall('adminClassify', { evidence_id: evId, classification }, token);
+      await apiCall('adminClassify', {
+        evidence_id: evId,
+        classification,
+        review_notes: reviewNotes
+      }, token);
       await onRefresh();
     } catch (e) { alert(e.message); }
   }
+
+  async function saveNote(evId, reviewNotes) {
+    try {
+      const token = await getToken();
+      await apiCall('adminClassify', {
+        evidence_id: evId,
+        review_notes: reviewNotes
+      }, token);
+      await onRefresh();
+    } catch (e) { alert(e.message); }
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -310,28 +358,52 @@ function EvidenceTabAdmin({ data, onRefresh, getToken }) {
       {data.evidence.length === 0 ? (
         <div className="card text-center py-8 text-slate-500">No evidence uploaded yet.</div>
       ) : data.evidence.map((ev) => (
-        <div key={ev.evidence_id} className="card flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="font-medium text-sm break-all">{ev.file_name}</div>
-            <div className="text-xs text-slate-500 mt-0.5">
-              Applicant: {ev.email} · {new Date(ev.uploaded_at).toLocaleString()}
-            </div>
-            <div className="mt-1.5 flex items-center gap-2">
-              <EvidenceBadge classification={ev.classification} />
-              {ev.reviewed_at && <span className="text-xs text-slate-500">Reviewed {new Date(ev.reviewed_at).toLocaleString()}</span>}
-            </div>
+        <EvidenceCardAdmin key={ev.evidence_id} ev={ev} onClassify={classify} onSaveNote={saveNote} />
+      ))}
+    </div>
+  );
+}
+
+function EvidenceCardAdmin({ ev, onClassify, onSaveNote }) {
+  const [note, setNote] = useState(ev.review_notes || '');
+  useEffect(() => { setNote(ev.review_notes || ''); }, [ev.review_notes]);
+
+  return (
+    <div className="card space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="font-medium text-sm break-all">{ev.file_name}</div>
+          <div className="text-xs text-slate-500 mt-0.5">
+            Applicant: {ev.email} · {new Date(ev.uploaded_at).toLocaleString()}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {ev.url && (
-              <a href={ev.url} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
-                <ExternalLink size={14} /> View
-              </a>
-            )}
-            <button onClick={() => classify(ev.evidence_id, 'screenshot_supported')} className="btn-secondary text-xs">Screenshot-supported</button>
-            <button onClick={() => classify(ev.evidence_id, 'admin_verified')} className="btn-primary text-xs">Admin-verified</button>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <EvidenceBadge classification={ev.classification} />
+            {ev.reviewed_at && <span className="text-xs text-slate-500">Reviewed {new Date(ev.reviewed_at).toLocaleString()}</span>}
+            {ev.reviewed_by && <span className="text-xs text-slate-500">by {ev.reviewed_by}</span>}
           </div>
         </div>
-      ))}
+        <div className="flex flex-wrap gap-2">
+          {ev.url && (
+            <a href={ev.url} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
+              <ExternalLink size={14} /> View
+            </a>
+          )}
+          <button onClick={() => onClassify(ev.evidence_id, 'screenshot_supported', note)} className="btn-secondary text-xs">Screenshot-supported</button>
+          <button onClick={() => onClassify(ev.evidence_id, 'admin_verified', note)} className="btn-primary text-xs">Admin-verified</button>
+        </div>
+      </div>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <textarea
+          className="input text-xs"
+          rows={2}
+          placeholder="Internal review notes (admin only, never shown publicly)…"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <button onClick={() => onSaveNote(ev.evidence_id, note)} className="btn-secondary text-xs shrink-0 self-start sm:self-stretch">
+          <Save size={14} /> Save note
+        </button>
+      </div>
     </div>
   );
 }
@@ -574,7 +646,6 @@ function AnnouncementsTab({ data, onRefresh, getToken }) {
 function SheetsTab({ data, onRefresh, getToken }) {
   const info = data.sheetInfo;
   const sheetUrl = info?.sheet_url || `https://docs.google.com/spreadsheets/d/${SHEET_ID}`;
-  const [exporting, setExporting] = useState('');
 
   function downloadCsv(filename, headers, rows) {
     const csv = [
@@ -684,7 +755,7 @@ function LogsTab({ data }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="bg-slate-50 text-left text-slate-600">
-            <th className="p-3">Admin</th>
+            <th className="p-3">Actor</th>
             <th className="p-3">Action</th>
             <th className="p-3">Details</th>
             <th className="p-3">Timestamp</th>
@@ -703,6 +774,56 @@ function LogsTab({ data }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function SettingsTab({ data, onRefresh, getToken }) {
+  const [whatsappLink, setWhatsappLink] = useState(data.settings?.whatsapp_link || '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    setWhatsappLink(data.settings?.whatsapp_link || '');
+  }, [data.settings]);
+
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true); setMsg('');
+    try {
+      const token = await getToken();
+      await apiCall('adminUpdateSettings', { whatsapp_link: whatsappLink.trim() }, token);
+      setMsg('Settings saved.');
+      await onRefresh();
+    } catch (err) {
+      setMsg(err.message);
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="max-w-2xl space-y-5">
+      <div>
+        <h2 className="font-bold text-brand-900">System Settings</h2>
+        <p className="text-xs text-slate-500">Admin-only configuration stored in Apps Script properties. Changes apply immediately to the public site.</p>
+      </div>
+      <form onSubmit={save} className="card space-y-4">
+        {msg && <div className="bg-slate-100 p-2.5 rounded text-sm">{msg}</div>}
+        <div>
+          <label className="label">WhatsApp community link</label>
+          <input
+            className="input"
+            value={whatsappLink}
+            onChange={(e) => setWhatsappLink(e.target.value)}
+            placeholder="https://chat.whatsapp.com/..."
+          />
+          <p className="text-xs text-slate-500 mt-1">
+            Leave empty to fall back to the default link in the frontend. Updating this changes the Join WhatsApp buttons across the site.
+          </p>
+        </div>
+        <button disabled={busy} className="btn-primary" type="submit">
+          {busy ? 'Saving…' : 'Save settings'}
+        </button>
+      </form>
     </div>
   );
 }
