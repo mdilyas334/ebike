@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Bike, Menu, X, LogOut, ShieldCheck, MessageCircle } from 'lucide-react';
+import { Menu, X, LogOut, ShieldCheck, MessageCircle } from 'lucide-react';
+import EBikeLogo from './EBikeLogo';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { WHATSAPP_LINK } from '../lib/constants';
@@ -44,9 +45,10 @@ export default function Layout({ children }) {
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3 shrink-0">
-            <div className="bg-gradient-to-br from-brand-600 to-brand-800 text-white p-2 rounded-xl shadow-sm">
-              <Bike size={20} />
+                        <div className="bg-gradient-to-br from-brand-600 to-brand-800 text-white p-2 rounded-xl shadow-sm">
+              <EBikeLogo size={20} />
             </div>
+            
             <div className="leading-tight">
               <div className="font-extrabold text-slate-900 text-sm sm:text-[15px] tracking-tight">
                 Punjab E-Bike <span className="text-brand-700">Community</span>
@@ -133,7 +135,7 @@ export default function Layout({ children }) {
         <div className="max-w-6xl mx-auto px-4 py-10 grid md:grid-cols-4 gap-8 text-sm">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="bg-brand-700 text-white p-1.5 rounded-lg"><Bike size={16} /></div>
+                            <div className="bg-brand-700 text-white p-1.5 rounded-lg"><EBikeLogo size={16} /></div>
               <span className="font-extrabold text-slate-900">Punjab E-Bike Community</span>
             </div>
             <p className="text-slate-500 max-w-md leading-relaxed">
