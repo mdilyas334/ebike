@@ -3,7 +3,18 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid
 } from 'recharts';
 import { STAGES } from '../lib/constants';
-
+const AXIS = { fontSize: 11, fill: '#64748b', fontWeight: 500 };
+const TOOLTIP_STYLE = {
+  contentStyle: {
+    borderRadius: 12,
+    border: '1px solid #e2e8f0',
+    boxShadow: '0 10px 30px -10px rgba(15,23,42,0.2)',
+    fontSize: 12,
+    fontFamily: 'inherit'
+  },
+  labelStyle: { fontWeight: 700, color: '#0f172a', marginBottom: 4 },
+  itemStyle: { color: '#334155' }
+};
 const COLORS = ['#15803d', '#d97706', '#dc2626', '#64748b'];
 
 export function BallotingPie({ stats }) {
