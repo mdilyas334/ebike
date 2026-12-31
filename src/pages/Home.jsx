@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Bike, BarChart3, FileCheck2, MessageCircle, ShieldCheck, ArrowRight,
+  BarChart3, FileCheck2, MessageCircle, ShieldCheck, ArrowRight,
   Megaphone, AlertTriangle, RefreshCw, Users, CheckCircle2, Clock
 } from 'lucide-react';
+import EBikeLogo from '../components/EBikeLogo';
 import { WHATSAPP_LINK } from '../lib/constants';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
@@ -164,8 +165,8 @@ export default function Home() {
 
       {/* FEATURE BENTO */}
       <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { icon: Bike, title: '10-Stage Tracking', desc: 'Timestamped reported progress with append-only history.' },
+               {[
+          { icon: EBikeLogo, title: '10-Stage Tracking', desc: 'Timestamped reported progress with append-only history.' },
           { icon: FileCheck2, title: 'Private Evidence', desc: 'Upload screenshots or PDFs to private storage for review.' },
           { icon: BarChart3, title: 'District Statistics', desc: 'Compare anonymized application and SMS data.' },
           { icon: MessageCircle, title: 'Community', desc: 'Join the WhatsApp group for applicant updates.' }
