@@ -325,9 +325,12 @@ function EvidenceTab({ d, onUploaded }) {
 
       <div className="card">
         <h2 className="font-bold text-brand-900 mb-3">My evidence files ({d.evidence.length})</h2>
-        {d.evidence.length === 0 ? (
+
+        {d.evidence.length === 0 && (
           <p className="text-sm text-slate-500">No uploads yet.</p>
-        ) : (
+        )}
+
+        {d.evidence.length > 0 && (
           <div className="space-y-3">
             {d.evidence.map((ev) => (
               <div key={ev.evidence_id} className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
@@ -348,11 +351,12 @@ function EvidenceTab({ d, onUploaded }) {
                       Preview
                     </button>
                   )}
-                  {ev.url ? (
+                  {ev.url && (
                     <a href={ev.url} target="_blank" rel="noreferrer" className="btn-secondary text-xs">
                       <ExternalLink size={14} /> Open in Drive
                     </a>
-                  ) : (
+                  )}
+                  {!ev.url && (
                     <span className="text-xs text-slate-400">Access pending</span>
                   )}
                 </div>
