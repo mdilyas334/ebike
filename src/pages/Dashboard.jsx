@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import Phase2UpdateCard from '../components/Phase2UpdateCard';
 import { apiCall } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { STAGES, DISTRICTS, WHATSAPP_LINK, PRIVACY_VERSION } from '../lib/constants';
 import Loading from '../components/Loading';
-import EvidencePreviewModal from '../components/EvidencePreviewModal';
 import EvidenceBadge from '../components/EvidenceBadge';
+import EvidencePreviewModal from '../components/EvidencePreviewModal';
+import Phase2UpdateCard from '../components/Phase2UpdateCard';
 import {
   MessageCircle, Upload, CheckCircle2, Clock, FileText, UserCog,
   ExternalLink, AlertTriangle, Mail, Trash2
@@ -275,6 +275,7 @@ function EvidenceTab({ d, onUploaded }) {
   const [msg, setMsg] = useState('');
   const [file, setFile] = useState(null);
   const [previewEv, setPreviewEv] = useState(null);
+
   async function upload(e) {
     e.preventDefault();
     if (!file) return setMsg('Choose a file first.');
@@ -360,6 +361,7 @@ function EvidenceTab({ d, onUploaded }) {
           </div>
         )}
       </div>
+
       <EvidencePreviewModal evidence={previewEv} onClose={() => setPreviewEv(null)} />
     </div>
   );
