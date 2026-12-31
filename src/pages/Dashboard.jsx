@@ -366,7 +366,6 @@ function EvidenceTab({ d, onUploaded }) {
     </div>
   );
 }
-
 function HistoryTab({ d }) {
   const evidenceMap = Object.fromEntries((d.evidence || []).map(ev => [ev.evidence_id, ev.file_name]));
   return (
