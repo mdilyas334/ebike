@@ -2,7 +2,7 @@
 
 **Track Progress. Share Evidence. Raise Your Voice.**
 
-An independent applicant-support platform for the Punjab Student E-Bike Scheme.
+An  independent applicant-support platform for the Punjab Student E-Bike Scheme.
 
 > **Disclaimer:** This is an independent applicant community platform and is **not affiliated with the Punjab Government, Bank of Punjab (BOP), or any official government portal**. Admin verification on this platform is not government verification.
 
