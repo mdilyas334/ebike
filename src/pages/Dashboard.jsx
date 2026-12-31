@@ -325,11 +325,10 @@ function EvidenceTab({ d, onUploaded }) {
 
       <div className="card">
         <h2 className="font-bold text-brand-900 mb-3">My evidence files ({d.evidence.length})</h2>
-        {d.evidence.length === 0 ? (
-          <p className="text-sm text-slate-500">No uploads yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {d.evidence.map((ev) => (
+        {d.evidence.length === 0 && <p className="text-sm text-slate-500">No uploads yet.</p>}
+        {d.evidence.length > 0 && <div className="space-y-3">
+          {d.evidence.map((ev) => {
+            return (
               <div key={ev.evidence_id} className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="font-medium text-sm break-all">{ev.file_name}</div>
@@ -357,9 +356,9 @@ function EvidenceTab({ d, onUploaded }) {
                   )}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>}
       </div>
 
       <EvidencePreviewModal evidence={previewEv} onClose={() => setPreviewEv(null)} />
