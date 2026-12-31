@@ -337,7 +337,7 @@ function EvidenceTab({ d, onUploaded }) {
                   </div>
                   <div className="mt-1"><EvidenceBadge classification={ev.classification} /></div>
                 </div>
-                                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
                   {ev.drive_file_id && (
                     <button
                       type="button"
@@ -355,11 +355,12 @@ function EvidenceTab({ d, onUploaded }) {
                     <span className="text-xs text-slate-400">Access pending</span>
                   )}
                 </div>
+              </div>
             ))}
           </div>
         )}
       </div>
-            <EvidencePreviewModal evidence={previewEv} onClose={() => setPreviewEv(null)} />
+      <EvidencePreviewModal evidence={previewEv} onClose={() => setPreviewEv(null)} />
     </div>
   );
 }
